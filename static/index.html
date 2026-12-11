@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>منصة القرار التشغيلي</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">◆</span> منصة القرار التشغيلي</div>
+  <nav id="tabs">
+    <button data-tab="home" class="active">الرئيسية</button>
+    <button data-tab="schedule">جدولة الإنتاج</button>
+    <button data-tab="inventory">المخزون والمشتريات</button>
+    <button data-tab="routing">التوزيع والمسارات</button>
+    <button data-tab="runs">سجل القرارات</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ الرئيسية ============ -->
+  <section id="home" class="tab active">
+    <h1>القرارات التشغيلية، محسوبة رياضياً</h1>
+    <p class="lead">المنصة تقرأ بيانات المصنع والمخازن والتوزيع، وتحسب أفضل قرار بمحركات تحسين رياضي (Operations Research)، وتقارنه بالطريقة اليدوية، ثم تنتظر اعتمادك قبل التنفيذ.</p>
+    <div class="cards3">
+      <div class="engine-card" data-go="schedule"><h3>جدولة الإنتاج</h3><p>ترتيب أوامر التشغيل على الماكينات لتقليل التأخير وزمن الإنجاز، مع سيناريوهات الأعطال والصيانة.</p></div>
+      <div class="engine-card" data-go="inventory"><h3>المخزون والمشتريات</h3><p>تنبؤ بالطلب، مخزون أمان، نقطة إعادة طلب، وتوزيع ميزانية الشراء على الأصناف الأكثر خطراً.</p></div>
+      <div class="engine-card" data-go="routing"><h3>التوزيع والمسارات</h3><p>تخصيص العملاء على المركبات وترتيب المسار مع احترام السعة ومواعيد الاستلام.</p></div>
+    </div>
+    <h2>آخر القرارات</h2>
+    <div id="home-runs"></div>
+  </section>
+
+  <!-- ============ الجدولة ============ -->
+  <section id="schedule" class="tab">
+    <h1>جدولة الإنتاج</h1>
+    <div class="panel">
+      <h3>١. البيانات: أوامر التشغيل</h3>
+      <div class="data-bar" data-kind="operations">
+        <button class="btn sec" data-sample>تحميل بيانات تجريبية</button>
+        <label class="btn sec">رفع ملف CSV / Excel<input type="file" accept=".csv,.xlsx,.xls" hidden data-upload></label>
+        <a class="link" href="/api/template/operations">تحميل النموذج</a>
+        <span class="count" data-count></span>
+      </div>
+      <p class="hint">الأعمدة: job_id, product, op_seq, machine, duration (ساعات), due (ساعة التسليم من الآن), priority (1–5)</p>
+      <div class="preview" data-preview="operations"></div>
+    </div>
+    <div class="panel">
+      <h3>٢. الإعدادات والسيناريو</h3>
+      <div class="grid">
+        <label>وزن التأخير <input type="number" id="s-wt" value="10" min="0"></label>
+        <label>وزن زمن الإنجاز الكلي <input type="number" id="s-wm" value="1" min="0"></label>
+        <label>حد زمن الحل (ثانية) <input type="number" id="s-tl" value="10" min="1" max="60"></label>
+      </div>
+      <h4>سيناريو "ماذا لو": توقف ماكينة (عطل / صيانة)</h4>
+      <div class="grid">
+        <label>الماكينة <select id="d-m"></select></label>
+        <label>من الساعة <input type="number" id="d-s" value="5" min="0"></label>
+        <label>إلى الساعة <input type="number" id="d-e" value="12" min="0"></label>
+        <button class="btn sec" id="d-add">إضافة توقف</button>
+      </div>
+      <div id="d-list"></div>
+      <button class="btn primary" id="s-run">احسب الجدول الأمثل</button>
+    </div>
+    <div class="result" id="s-result"></div>
+  </section>
+
+  <!-- ============ المخزون ============ -->
+  <section id="inventory" class="tab">
+    <h1>المخزون والمشتريات</h1>
+    <div class="panel">
+      <h3>١. البيانات: الأصناف</h3>
+      <div class="data-bar" data-kind="inventory">
+        <button class="btn sec" data-sample>تحميل بيانات تجريبية</button>
+        <label class="btn sec">رفع ملف CSV / Excel<input type="file" accept=".csv,.xlsx,.xls" hidden data-upload></label>
+        <a class="link" href="/api/template/inventory">تحميل النموذج</a>
+        <span class="count" data-count></span>
+      </div>
+      <p class="hint">الأعمدة: sku, name, on_hand, on_order, lead_time_days, unit_cost, moq, demand_history (استهلاك يومي مفصول بـ ;)</p>
+      <div class="preview" data-preview="inventory"></div>
+    </div>
+    <div class="panel">
+      <h3>٢. الإعدادات</h3>
+      <div class="grid">
+        <label>مستوى الخدمة المستهدف <select id="i-sl"><option value="0.9">90%</option><option value="0.95" selected>95%</option><option value="0.98">98%</option><option value="0.99">99%</option></select></label>
+        <label>فترة المراجعة (أيام) <input type="number" id="i-rd" value="7" min="1"></label>
+        <label>ميزانية الشراء (اختياري) <input type="number" id="i-b" placeholder="بدون حد"></label>
+      </div>
+      <button class="btn primary" id="i-run">احسب خطة الشراء</button>
+    </div>
+    <div class="result" id="i-result"></div>
+  </section>
+
+  <!-- ============ التوزيع ============ -->
+  <section id="routing" class="tab">
+    <h1>التوزيع والمسارات</h1>
+    <div class="panel">
+      <h3>١. البيانات</h3>
+      <div class="data-bar" data-kind="customers">
+        <strong>العملاء:</strong>
+        <button class="btn sec" data-sample>تجريبي</button>
+        <label class="btn sec">رفع ملف<input type="file" accept=".csv,.xlsx,.xls" hidden data-upload></label>
+        <a class="link" href="/api/template/customers">النموذج</a>
+        <span class="count" data-count></span>
+      </div>
+      <p class="hint">الأعمدة: id, name, lat, lon, demand, tw_start, tw_end (دقائق من منتصف الليل، 480 = 8:00 ص)، service_min</p>
+      <div class="data-bar" data-kind="vehicles">
+        <strong>المركبات:</strong>
+        <button class="btn sec" data-sample>تجريبي</button>
+        <label class="btn sec">رفع ملف<input type="file" accept=".csv,.xlsx,.xls" hidden data-upload></label>
+        <a class="link" href="/api/template/vehicles">النموذج</a>
+        <span class="count" data-count></span>
+      </div>
+      <p class="hint">الأعمدة: id, capacity, cost_per_km</p>
+      <div class="grid">
+        <label>المستودع <input id="r-dn" value=""></label>
+        <label>خط العرض <input type="number" step="any" id="r-dla"></label>
+        <label>خط الطول <input type="number" step="any" id="r-dlo"></label>
+      </div>
+      <div class="preview" data-preview="customers"></div>
+    </div>
+    <div class="panel">
+      <h3>٢. الإعدادات</h3>
+      <div class="grid">
+        <label>متوسط السرعة (كم/س) <input type="number" id="r-sp" value="40"></label>
+        <label>بداية الوردية <input type="time" id="r-ss" value="07:00"></label>
+        <label>حد زمن الحل (ثانية) <input type="number" id="r-tl" value="10" min="1" max="60"></label>
+        <label class="chk"><input type="checkbox" id="r-tw" checked> الالتزام بمواعيد الاستلام</label>
+      </div>
+      <button class="btn primary" id="r-run">احسب المسارات المثلى</button>
+    </div>
+    <div class="result" id="r-result"></div>
+  </section>
+
+  <!-- ============ السجل ============ -->
+  <section id="runs" class="tab">
+    <h1>سجل القرارات</h1>
+    <p class="lead">كل تشغيل يُحفظ كقرار مقترح. اعتمده أو ارفضه، ثم صدّره كملف لإدخاله في الـERP.</p>
+    <div id="runs-list"></div>
+  </section>
+</main>
+<div id="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
